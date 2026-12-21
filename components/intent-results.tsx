@@ -65,7 +65,7 @@ export function IntentResults({ items }: { items: CustomerLead[] }) {
             <Card key={item._id} className="p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex items-start gap-2">
+                  <div className="flex flex-wrap items-start gap-2">
                     <a
                       href={item.link}
                       target="_blank"
@@ -121,12 +121,13 @@ export function IntentResults({ items }: { items: CustomerLead[] }) {
                     </p>
                   )}
 
-                  {item.whatTheyNeed && (
-                    <div className="mt-2 rounded-md bg-muted px-2 py-1.5 text-xs">
-                      <span className="font-medium">Needs: </span>
-                      {item.whatTheyNeed}
-                    </div>
-                  )}
+                  {item.whatTheyNeed &&
+                    item.whatTheyNeed !== item.snippet && (
+                      <div className="mt-2 rounded-md bg-muted px-2 py-1.5 text-xs line-clamp-2">
+                        <span className="font-medium">Needs: </span>
+                        {item.whatTheyNeed}
+                      </div>
+                    )}
                 </div>
 
                 <a
