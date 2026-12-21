@@ -6,19 +6,27 @@ export function ScoreRing({
   stroke = 4,
   reasons,
 }: {
-  score: number;
+  score: number | string;
   size?: number;
   stroke?: number;
   reasons?: string[];
 }) {
+  const num =
+    typeof score === "number"
+      ? score
+      : typeof score === "string" && score.trim() !== ""
+      ? Number(score)
+      : 0;
+  const safeScore = Number.isNaN(num) ? 0 : Math.max(0, Math.min(100, num));
+
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (score / 100) * circumference;
+  const offset = circumference - (safeScore / 100) * circumference;
 
   const color =
-    score >= 70
+    safeScore >= 70
       ? "text-emerald-500"
-      : score >= 40
+      : safeScore >= 40
       ? "text-amber-500"
       : "text-red-500";
 
@@ -47,7 +55,9 @@ export function ScoreRing({
           style={{ stroke: "currentColor" }}
         />
       </svg>
-      <span className="absolute text-[11px] font-semibold">{score}</span>
+      <span className="absolute text-[11px] font-semibold">
+        {Math.round(safeScore)}
+      </span>
     </div>
   );
 }
