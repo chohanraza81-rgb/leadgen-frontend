@@ -53,3 +53,31 @@ export interface ConnectionStatus {
   };
   checkedAt: string;
 }
+
+export interface CustomerLead {
+  _id: string;
+  link: string;
+  title: string;
+  platform: string | null;
+  date: string | null;
+  snippet: string;
+  whatTheyNeed: string;
+  query: string;
+  city: string;
+  service: string;
+  createdAt: string;
+}
+
+export interface BusinessSearchResponse {
+  cached: boolean;
+  creditsUsed: number;
+  inserted?: number;
+  leads: Lead[];
+}
+
+export interface IntentSearchResponse {
+  cached: boolean;
+  creditsUsed: number;
+  inserted?: number;
+  items: CustomerLead[];
+}
