@@ -5,14 +5,23 @@ export function RatingStars({
   rating,
   size = 12,
 }: {
-  rating: number | null;
+  rating: number | string | null;
   size?: number;
 }) {
-  if (rating === null || rating === undefined) {
+  const num =
+    typeof rating === "number"
+      ? rating
+      : typeof rating === "string" && rating.trim() !== ""
+      ? Number(rating)
+      : null;
+
+  if (num === null || Number.isNaN(num)) {
     return <span className="text-xs text-muted-foreground">No rating</span>;
   }
-  const full = Math.floor(rating);
-  const half = rating - full >= 0.5;
+
+  const full = Math.floor(num);
+  const half = num - full >= 0.5;
+
   return (
     <div className="flex items-center gap-1">
       <div className="flex">
@@ -29,9 +38,7 @@ export function RatingStars({
           );
         })}
       </div>
-      <span className="text-xs text-muted-foreground">
-        {rating.toFixed(1)}
-      </span>
+      <span className="text-xs text-muted-foreground">{num.toFixed(1)}</span>
     </div>
   );
 }
