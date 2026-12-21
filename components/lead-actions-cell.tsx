@@ -98,4 +98,31 @@ export function LeadActionsCell({
           <DropdownMenuItem
             onClick={() => {
               const date = prompt(
-                "Follow-up date (YYYY-MM-DD
+                "Follow-up date (YYYY-MM-DD):",
+                lead.followUpDate
+                  ? new Date(lead.followUpDate).toISOString().slice(0, 10)
+                  : ""
+              );
+              if (date) {
+                import("@/lib/api").then(({ api }) =>
+                  api.addFollowUp(lead._id, { note: "", followUpDate: date }).then(() => {
+                    toast("Follow-up set");
+                    window.dispatchEvent(new CustomEvent("leads:updated"));
+                  })
+                );
+              }
+            }}
+          >
+            <CalendarPlus className="mr-2 h-4 w-4" />
+            Set follow-up
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => updateStatus(lead._id, "Messaged")}
+          >
+            Mark as Messaged
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
