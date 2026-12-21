@@ -1,4 +1,11 @@
-import type { Lead, Stats, ConnectionStatus } from "./types";
+import type {
+  Lead,
+  Stats,
+  ConnectionStatus,
+  CustomerLead,
+  BusinessSearchResponse,
+  IntentSearchResponse,
+} from "./types";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
@@ -32,4 +39,26 @@ export const api = {
   },
 
   getConnectionStatus: () => request<ConnectionStatus>("/api/config/status"),
+
+  searchBusiness: (body: {
+    niche: string;
+    city: string;
+    country: string;
+  }) =>
+    request<BusinessSearchResponse>("/api/search/business", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  searchIntent: (body: {
+    service: string;
+    city: string;
+    country: string;
+  }) =>
+    request<IntentSearchResponse>("/api/search/intent", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 };
+
+export type { Lead, Stats, ConnectionStatus, CustomerLead };
