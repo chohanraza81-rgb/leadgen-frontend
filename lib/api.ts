@@ -1,5 +1,6 @@
 import type {
   Lead,
+  LeadStatus,
   Stats,
   ConnectionStatus,
   CustomerLead,
@@ -33,10 +34,43 @@ export const api = {
     Object.entries(params).forEach(([k, v]) => {
       if (v !== "" && v !== undefined && v !== null) qs.set(k, String(v));
     });
-    return request<{ items: Lead[]; total: number; page: number; limit: number }>(
-      `/api/leads?${qs.toString()}`
-    );
+    return request<{
+      items: Lead[];
+      total: number;
+      page: number;
+      limit: number;
+    }>(`/api/leads?${qs.toString()}`);
   },
+
+  patchLead: (
+    id: string,
+    body: {
+      status?: LeadStatus;
+      note?: string | null;
+      followUpDate?: string | null;
+    }
+  ) =>
+    request<Lead>(`/api/leads/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
+  addFollowUp: (
+    id: string,
+    body: { note: string; followUpDate: string }
+  ) =>
+    request(`/api/leads/${id}/followups`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  getFollowUpsToday: () =>
+    request<{ items: { followUp: any; lead: Lead }[] }>(
+      "/api/followups/today"
+    ),
+
+  markFollowUpDone: (id: string) =>
+    request(`/api/followups/${id}/done`, { method: "PATCH" }),
 
   getConnectionStatus: () => request<ConnectionStatus>("/api/config/status"),
 
@@ -59,6 +93,59 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  generateOutreach: (
+    leadId: string,
+    style: "short" | "friendly" | "professional",
+    language: "en" | "ur"
+  ) =>
+    request<{ message: string }>("/api/outreach", {
+      method: "POST",
+      body: JSON.stringify({ leadId, style, language }),
+    }),
+
+  getEmailStatus: () =>
+    request<{
+      keyPresent: boolean;
+      senderEmail: string | null;
+      senderName: string | null;
+    }>("/api/email/status"),
+
+  sendEmail: (body: {
+    to: string;
+    subject: string;
+    htmlContent: string;
+    attachments?: { name: string; content: string }[];
+  }) =>
+    request<{ ok: boolean; messageId: string | null }>("/api/email/send", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  uploadFile: async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch(`${API_URL}/api/upload`, {
+      method: "POST",
+      body: form,
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.error || "Upload failed");
+    }
+    return res.json() as Promise<{
+      filename: string;
+      originalName: string;
+      size: number;
+      mimetype: string;
+      url: string;
+    }>;
+  },
+
+  listUploads: () =>
+    request<{ files: { filename: string; size: number; url: string }[] }>(
+      "/api/upload/list"
+    ),
 };
 
-export type { Lead, Stats, ConnectionStatus, CustomerLead };
+export type { Lead, LeadStatus, Stats, ConnectionStatus, CustomerLead };
