@@ -55,6 +55,21 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
+  deleteLead: (id: string) =>
+    request<{ ok: boolean }>(`/api/leads/${id}`, { method: "DELETE" }),
+
+  bulkDeleteLeads: (ids: string[]) =>
+    request<{ ok: boolean; deleted: number }>("/api/leads/bulk-delete", {
+      method: "POST",
+      body: JSON.stringify({ ids }),
+    }),
+
+  bulkUpdateStatus: (ids: string[], status: LeadStatus) =>
+    request<{ ok: boolean; modified: number }>("/api/leads/bulk-status", {
+      method: "POST",
+      body: JSON.stringify({ ids, status }),
+    }),
+
   addFollowUp: (
     id: string,
     body: { note: string; followUpDate: string }
