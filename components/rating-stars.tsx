@@ -2,13 +2,15 @@ import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function RatingStars({
-  rating,
+  rating: ratingRaw,
   size = 12,
 }: {
-  rating: number | null;
+  rating: number | string | null;
   size?: number;
 }) {
-  if (rating === null || rating === undefined) {
+  // The API may send the rating as a string, so convert it before using number methods.
+  const rating = ratingRaw === null || ratingRaw === undefined || ratingRaw === "" ? NaN : Number(ratingRaw);
+  if (!Number.isFinite(rating)) {
     return <span className="text-xs text-muted-foreground">No rating</span>;
   }
   const full = Math.floor(rating);
