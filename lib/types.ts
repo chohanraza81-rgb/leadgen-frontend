@@ -14,6 +14,7 @@ export interface Lead {
   rating: number | null;
   reviews: number | null;
   phone: string | null;
+  email?: string | null;
   website: string | null;
   social: string[];
   address: string | null;
