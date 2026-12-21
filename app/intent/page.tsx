@@ -1,16 +1,21 @@
+"use client";
+
+import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
-import { EmptyState } from "@/components/empty-state";
-import { Card } from "@/components/ui/card";
+import { IntentSearchCard } from "@/components/intent-search-card";
+import { IntentResults } from "@/components/intent-results";
+import { useConnectionStatus } from "@/lib/use-connection-status";
+import type { CustomerLead } from "@/lib/types";
 
 export default function IntentPage() {
+  const { status } = useConnectionStatus();
+  const serpApiReady = !!status?.serpapi?.keyPresent;
+  const [items, setItems] = useState<CustomerLead[]>([]);
+
   return (
     <AppShell title="Customer Intent">
-      <Card className="p-6">
-        <p className="text-sm font-medium">Customer Intent</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Search public posts for intent. Wired in Step 3.
-        </p>
-      </Card>
+      <IntentSearchCard serpApiReady={serpApiReady} onResults={setItems} />
+      <IntentResults items={items} />
     </AppShell>
   );
 }
