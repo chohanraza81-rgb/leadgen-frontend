@@ -14,7 +14,7 @@ export interface Lead {
   rating: number | null;
   reviews: number | null;
   phone: string | null;
-  email?: string | null;
+  email: string | null;
   website: string | null;
   social: string[];
   address: string | null;
@@ -63,6 +63,10 @@ export interface CustomerLead {
   date: string | null;
   snippet: string;
   whatTheyNeed: string;
+  company: string | null;
+  location: string | null;
+  isDirectEmployer: boolean;
+  source: "google" | "google_jobs";
   query: string;
   city: string;
   service: string;
