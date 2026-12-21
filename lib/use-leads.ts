@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 import type { Lead } from "./types";
+import { onLeadsUpdated } from "./events";
 
 export interface LeadFilters {
   hasPhone?: boolean;
@@ -37,6 +38,10 @@ export function useLeads(filters: LeadFilters) {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  useEffect(() => {
+    return onLeadsUpdated(() => load());
   }, [load]);
 
   return { items, total, loading, error, reload: load };
