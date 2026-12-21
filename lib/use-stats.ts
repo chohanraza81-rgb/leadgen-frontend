@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 import type { Stats } from "./types";
+import { onLeadsUpdated } from "./events";
 
 export function useStats() {
   const [stats, setStats] = useState<Stats | null>(null);
@@ -24,6 +25,10 @@ export function useStats() {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  useEffect(() => {
+    return onLeadsUpdated(() => load());
   }, [load]);
 
   return { stats, loading, error, reload: load };
