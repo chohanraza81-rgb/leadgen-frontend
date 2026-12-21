@@ -9,8 +9,10 @@ import { StatusBadge } from "./status-badge";
 import { WebsiteBadge } from "./website-badge";
 import { TableSkeleton } from "./table-skeleton";
 import { EmptyState } from "./empty-state";
+import { LeadActionsCell } from "./lead-actions-cell";
+import { OutreachModal } from "./outreach-modal";
+import { ExportButtons } from "./export-buttons";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -19,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Copy, MessageCircle, MoreHorizontal } from "lucide-react";
+import type { Lead } from "@/lib/types";
 
 export function LeadsTable() {
   const [filters, setFilters] = useState<FiltersState>({
@@ -30,6 +32,8 @@ export function LeadsTable() {
     status: "",
     q: "",
   });
+
+  const [outreachLead, setOutreachLead] = useState<Lead | null>(null);
 
   const apiFilters: LeadFilters = {
     hasPhone: filters.hasPhone || undefined,
@@ -44,9 +48,14 @@ export function LeadsTable() {
 
   return (
     <Card className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Leads</h2>
-        <span className="text-xs text-muted-foreground">{total} total</span>
+        <div className="flex items-center gap-2">
+          <ExportButtons filters={apiFilters} />
+          <span className="text-xs text-muted-foreground">
+            {total} total
+          </span>
+        </div>
       </div>
 
       <Filters value={filters} onChange={setFilters} />
@@ -71,6 +80,7 @@ export function LeadsTable() {
                 <TableHead>Rating</TableHead>
                 <TableHead>Reviews</TableHead>
                 <TableHead>Phone</TableHead>
+                <TableHead>Email</TableHead>
                 <TableHead>Website</TableHead>
                 <TableHead>Score</TableHead>
                 <TableHead>Status</TableHead>
@@ -86,7 +96,9 @@ export function LeadsTable() {
                       {lead.city}, {lead.country}
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm">{lead.category || "—"}</TableCell>
+                  <TableCell className="text-sm">
+                    {lead.category || "—"}
+                  </TableCell>
                   <TableCell>
                     <RatingStars rating={lead.rating} />
                   </TableCell>
@@ -95,6 +107,18 @@ export function LeadsTable() {
                   </TableCell>
                   <TableCell className="text-sm">
                     {lead.phone || "—"}
+                  </TableCell>
+                  <TableCell className="text-sm">
+                    {lead.email ? (
+                      <a
+                        href={`mailto:${lead.email}`}
+                        className="text-blue-600 hover:underline dark:text-blue-400"
+                      >
+                        {lead.email}
+                      </a>
+                    ) : (
+                      "—"
+                    )}
                   </TableCell>
                   <TableCell>
                     <WebsiteBadge url={lead.website} />
@@ -109,32 +133,10 @@ export function LeadsTable() {
                     <StatusBadge status={lead.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled
-                        title="WhatsApp action comes in Step 4"
-                      >
-                        <MessageCircle className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={!lead.phone}
-                        title={lead.phone ? "Copy number (Step 4)" : "No phone"}
-                      >
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled
-                        title="More actions (Step 4)"
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    <LeadActionsCell
+                      lead={lead}
+                      onOutreach={(l) => setOutreachLead(l)}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
@@ -142,6 +144,12 @@ export function LeadsTable() {
           </Table>
         </div>
       )}
+
+      <OutreachModal
+        lead={outreachLead}
+        open={!!outreachLead}
+        onOpenChange={(v) => !v && setOutreachLead(null)}
+      />
     </Card>
   );
 }
