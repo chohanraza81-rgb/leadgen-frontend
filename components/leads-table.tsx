@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useLeads, LeadFilters } from "@/lib/use-leads";
 import { Filters, FiltersState } from "./filters";
 import { ScoreRing } from "./score-ring";
@@ -13,6 +13,25 @@ import { LeadActionsCell } from "./lead-actions-cell";
 import { OutreachModal } from "./outreach-modal";
 import { ExportButtons } from "./export-buttons";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Table,
   TableBody,
@@ -21,7 +40,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { Lead } from "@/lib/types";
+import { Trash2 } from "lucide-react";
+import type { Lead, LeadStatus } from "@/lib/types";
+import { api } from "@/lib/api";
+import { emitLeadsUpdated } from "@/lib/events";
+import { toast } from "@/lib/toast";
+
+const STATUS_OPTIONS: LeadStatus[] = [
+  "New",
+  "Messaged",
+  "Replied",
+  "Interested",
+  "Client",
+  "Not Interested",
+];
 
 export function LeadsTable() {
   const [filters, setFilters] = useState<FiltersState>({
@@ -34,6 +66,9 @@ export function LeadsTable() {
   });
 
   const [outreachLead, setOutreachLead] = useState<Lead | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const apiFilters: LeadFilters = {
     hasPhone: filters.hasPhone || undefined,
@@ -44,7 +79,66 @@ export function LeadsTable() {
     q: filters.q || undefined,
   };
 
-  const { items, total, loading, error } = useLeads(apiFilters);
+  const { items, total, loading, error, reload } = useLeads(apiFilters);
+
+  const currentIds = useMemo(() => items.map((l) => l._id), [items]);
+  const allSelected =
+    currentIds.length > 0 && currentIds.every((id) => selectedIds.has(id));
+  const someSelected =
+    currentIds.some((id) => selectedIds.has(id)) && !allSelected;
+
+  function toggleOne(id: string, checked: boolean) {
+    const next = new Set(selectedIds);
+    if (checked) next.add(id);
+    else next.delete(id);
+    setSelectedIds(next);
+  }
+
+  function toggleAll(checked: boolean) {
+    const next = new Set(selectedIds);
+    if (checked) currentIds.forEach((id) => next.add(id));
+    else currentIds.forEach((id) => next.delete(id));
+    setSelectedIds(next);
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+  }
+
+  async function onBulkDelete() {
+    setBulkBusy(true);
+    try {
+      const ids = Array.from(selectedIds);
+      const res = await api.bulkDeleteLeads(ids);
+      toast(`${res.deleted} deleted`);
+      clearSelection();
+      setConfirmDeleteOpen(false);
+      emitLeadsUpdated();
+      reload();
+    } catch (e: any) {
+      toast(e?.message || "Delete failed", "error");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function onBulkStatus(status: LeadStatus) {
+    setBulkBusy(true);
+    try {
+      const ids = Array.from(selectedIds);
+      const res = await api.bulkUpdateStatus(ids, status);
+      toast(`${res.modified} updated`);
+      clearSelection();
+      emitLeadsUpdated();
+      reload();
+    } catch (e: any) {
+      toast(e?.message || "Status update failed", "error");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  const selectionCount = selectedIds.size;
 
   return (
     <Card className="p-4 space-y-4">
@@ -66,6 +160,46 @@ export function LeadsTable() {
         </div>
       )}
 
+      {selectionCount > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-md border bg-muted/50 px-3 py-2">
+          <span className="text-xs font-medium">
+            {selectionCount} selected
+          </span>
+          <Select
+            onValueChange={(v) => onBulkStatus(v as LeadStatus)}
+            disabled={bulkBusy}
+          >
+            <SelectTrigger className="h-8 w-40 text-xs">
+              <SelectValue placeholder="Change status" />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setConfirmDeleteOpen(true)}
+            disabled={bulkBusy}
+          >
+            <Trash2 className="mr-2 h-3.5 w-3.5" />
+            Delete selected
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearSelection}
+            disabled={bulkBusy}
+          >
+            Clear
+          </Button>
+        </div>
+      )}
+
       {loading ? (
         <TableSkeleton />
       ) : items.length === 0 ? (
@@ -75,6 +209,13 @@ export function LeadsTable() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-8">
+                  <Checkbox
+                    checked={allSelected || (someSelected ? "indeterminate" : false)}
+                    onCheckedChange={(c) => toggleAll(!!c)}
+                    aria-label="Select all"
+                  />
+                </TableHead>
                 <TableHead>Business</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>Rating</TableHead>
@@ -90,6 +231,13 @@ export function LeadsTable() {
             <TableBody>
               {items.map((lead) => (
                 <TableRow key={lead._id}>
+                  <TableCell>
+                    <Checkbox
+                      checked={selectedIds.has(lead._id)}
+                      onCheckedChange={(c) => toggleOne(lead._id, !!c)}
+                      aria-label={`Select ${lead.name}`}
+                    />
+                  </TableCell>
                   <TableCell className="font-medium">
                     <div>{lead.name}</div>
                     <div className="text-[11px] text-muted-foreground">
@@ -136,6 +284,14 @@ export function LeadsTable() {
                     <LeadActionsCell
                       lead={lead}
                       onOutreach={(l) => setOutreachLead(l)}
+                      onDeleted={() => {
+                        setSelectedIds((prev) => {
+                          const next = new Set(prev);
+                          next.delete(lead._id);
+                          return next;
+                        });
+                        reload();
+                      }}
                     />
                   </TableCell>
                 </TableRow>
@@ -150,6 +306,33 @@ export function LeadsTable() {
         open={!!outreachLead}
         onOpenChange={(v) => !v && setOutreachLead(null)}
       />
+
+      <AlertDialog
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {selectionCount} lead{selectionCount === 1 ? "" : "s"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete the selected leads and their
+              follow-ups. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={onBulkDelete}
+              disabled={bulkBusy}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {bulkBusy ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
