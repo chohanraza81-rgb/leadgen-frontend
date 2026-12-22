@@ -11,6 +11,7 @@ import { TableSkeleton } from "./table-skeleton";
 import { EmptyState } from "./empty-state";
 import { LeadActionsCell } from "./lead-actions-cell";
 import { OutreachModal } from "./outreach-modal";
+import { BulkEmailModal } from "./bulk-email-modal";
 import { ExportButtons } from "./export-buttons";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -40,7 +41,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Trash2 } from "lucide-react";
+import { Trash2, Mail } from "lucide-react";
 import type { Lead, LeadStatus } from "@/lib/types";
 import { api } from "@/lib/api";
 import { emitLeadsUpdated } from "@/lib/events";
@@ -68,6 +69,7 @@ export function LeadsTable() {
   const [outreachLead, setOutreachLead] = useState<Lead | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [bulkEmailOpen, setBulkEmailOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
 
   const apiFilters: LeadFilters = {
@@ -181,6 +183,15 @@ export function LeadsTable() {
             </SelectContent>
           </Select>
           <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setBulkEmailOpen(true)}
+            disabled={bulkBusy}
+          >
+            <Mail className="mr-2 h-3.5 w-3.5" />
+            Send Email
+          </Button>
+          <Button
             variant="destructive"
             size="sm"
             onClick={() => setConfirmDeleteOpen(true)}
@@ -211,7 +222,9 @@ export function LeadsTable() {
               <TableRow>
                 <TableHead className="w-8">
                   <Checkbox
-                    checked={allSelected || (someSelected ? "indeterminate" : false)}
+                    checked={
+                      allSelected || (someSelected ? "indeterminate" : false)
+                    }
                     onCheckedChange={(c) => toggleAll(!!c)}
                     aria-label="Select all"
                   />
@@ -305,6 +318,16 @@ export function LeadsTable() {
         lead={outreachLead}
         open={!!outreachLead}
         onOpenChange={(v) => !v && setOutreachLead(null)}
+      />
+
+      <BulkEmailModal
+        leadIds={Array.from(selectedIds)}
+        open={bulkEmailOpen}
+        onOpenChange={setBulkEmailOpen}
+        onSent={() => {
+          clearSelection();
+          reload();
+        }}
       />
 
       <AlertDialog
