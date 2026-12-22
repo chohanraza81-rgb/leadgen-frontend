@@ -137,6 +137,22 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
+  sendBulkEmail: (body: {
+    leadIds: string[];
+    subject: string;
+    htmlContent: string;
+  }) =>
+    request<{
+      ok: boolean;
+      sent: number;
+      skipped: number;
+      failedBatches: { from: number; to: number; error: string }[];
+      messageIds: string[];
+    }>("/api/email/send-bulk", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
   uploadFile: async (file: File) => {
     const form = new FormData();
     form.append("file", file);
