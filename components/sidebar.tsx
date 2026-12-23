@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  Target,
   CalendarClock,
   Mail,
   Settings,
@@ -13,7 +12,6 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/intent", label: "Customer Intent", icon: Target },
   { href: "/follow-ups", label: "Follow-ups", icon: CalendarClock },
   { href: "/email", label: "Email", icon: Mail },
   { href: "/settings", label: "Settings", icon: Settings },
