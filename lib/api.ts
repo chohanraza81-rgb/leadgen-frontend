@@ -3,9 +3,7 @@ import type {
   LeadStatus,
   Stats,
   ConnectionStatus,
-  CustomerLead,
   BusinessSearchResponse,
-  IntentSearchResponse,
 } from "./types";
 
 const API_URL =
@@ -99,16 +97,6 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
-  searchIntent: (body: {
-    service: string;
-    city: string;
-    country: string;
-  }) =>
-    request<IntentSearchResponse>("/api/search/intent", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-
   generateOutreach: (
     leadId: string,
     style: "short" | "friendly" | "professional",
@@ -179,4 +167,4 @@ export const api = {
     ),
 };
 
-export type { Lead, LeadStatus, Stats, ConnectionStatus, CustomerLead };
+export type { Lead, LeadStatus, Stats, ConnectionStatus };
