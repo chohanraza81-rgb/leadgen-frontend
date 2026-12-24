@@ -1,124 +1,111 @@
 "use client";
 
-import { useCallback, useState, useEffect } from "react";
-import { api } from "./api";
-import type {
-  GbpAudit,
-  Competitor,
-  SeoContentItem,
-  ReviewRequest,
-} from "./types";
+import { useState } from "react";
+import { AppShell } from "@/components/app-shell";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { LeadSelector } from "@/components/patient-capture/lead-selector";
+import { GbpAuditCard } from "@/components/patient-capture/gbp-audit-card";
+import { CompetitorTable } from "@/components/patient-capture/competitor-table";
+import { SeoContentList } from "@/components/patient-capture/seo-content-list";
+import { ReviewRequests } from "@/components/patient-capture/review-requests";
+import { usePatientCapture } from "@/lib/use-patient-capture";
+import { useConnectionStatus } from "@/lib/use-connection-status";
+import { SetupMessage } from "@/components/setup-message";
+import { Loader2, Sparkles, RefreshCw } from "lucide-react";
 
-export function usePatientCapture(leadId: string | null) {
-  const [gbpAudit, setGbpAudit] = useState<GbpAudit | null>(null);
-  const [competitors, setCompetitors] = useState<Competitor[]>([]);
-  const [seoItems, setSeoItems] = useState<SeoContentItem[]>([]);
-  const [reviews, setReviews] = useState<ReviewRequest[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export default function PatientCapturePage() {
+  const { status } = useConnectionStatus();
+  const serpApiReady = !!status?.serpapi?.keyPresent;
+  const [leadId, setLeadId] = useState<string | null>(null);
 
-  const loadAll = useCallback(async () => {
-    if (!leadId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const [gbp, comp, seo, rev] = await Promise.all([
-        api.getGbpAudit(leadId).catch(() => ({ audit: null })),
-        api.getCompetitorReport(leadId).catch(() => ({ report: null })),
-        api.getSeoContent(leadId).catch(() => ({ items: [] })),
-        api.getReviewRequests(leadId).catch(() => ({ items: [] })),
-      ]);
-      setGbpAudit(gbp.audit);
-      setCompetitors(comp.report?.competitors || []);
-      setSeoItems(seo.items);
-      setReviews(rev.items);
-    } catch (e: any) {
-      setError(e?.message || "Failed to load");
-    } finally {
-      setLoading(false);
-    }
-  }, [leadId]);
-
-  useEffect(() => {
-    loadAll();
-  }, [loadAll]);
-
-  const runFull = useCallback(async () => {
-    if (!leadId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      await api.runFullCapture(leadId);
-      await loadAll();
-    } catch (e: any) {
-      setError(e?.message || "Full capture failed");
-    } finally {
-      setLoading(false);
-    }
-  }, [leadId, loadAll]);
-
-  const retryGbp = useCallback(async () => {
-    if (!leadId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      await api.runGbpAudit(leadId);
-      await loadAll();
-    } catch (e: any) {
-      setError(e?.message || "GBP audit failed");
-    } finally {
-      setLoading(false);
-    }
-  }, [leadId, loadAll]);
-
-  const addReview = useCallback(
-    async (patientName: string, patientPhone: string) => {
-      if (!leadId) return;
-      await api.addReviewRequest(leadId, { patientName, patientPhone });
-      const rev = await api.getReviewRequests(leadId);
-      setReviews(rev.items);
-    },
-    [leadId]
-  );
-
-  const markSent = useCallback(async (id: string) => {
-    await api.markReviewSent(id);
-    setReviews((prev) =>
-      prev.map((r) =>
-        r._id === id
-          ? { ...r, status: "sent", sentAt: new Date().toISOString() }
-          : r
-      )
-    );
-  }, []);
-
-  const markCompleted = useCallback(async (id: string) => {
-    await api.markReviewCompleted(id);
-    setReviews((prev) =>
-      prev.map((r) =>
-        r._id === id
-          ? {
-              ...r,
-              status: "reviewed",
-              reviewedAt: new Date().toISOString(),
-            }
-          : r
-      )
-    );
-  }, []);
-
-  return {
+  const {
     gbpAudit,
     competitors,
     seoItems,
     reviews,
     loading,
     error,
-    reload: loadAll,
+    reload,
     runFull,
     retryGbp,
     addReview,
     markSent,
     markCompleted,
-  };
+  } = usePatientCapture(leadId);
+
+  if (!serpApiReady) {
+    return (
+      <AppShell title="Patient Capture">
+        <SetupMessage
+          title="SerpApi key missing"
+          message="Add SERPAPI_KEY in backend .env and restart to enable patient capture."
+        />
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell title="Patient Capture">
+      <LeadSelector value={leadId} onChange={setLeadId} />
+
+      {leadId && (
+        <>
+          <Card className="p-4 flex flex-wrap items-center gap-3">
+            <Button onClick={runFull} disabled={loading}>
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Running capture
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Run Full Capture
+                </>
+              )}
+            </Button>
+            <Button variant="outline" onClick={reload} disabled={loading}>
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Refresh
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Runs GBP audit + competitor analysis + SEO content in one click.
+            </p>
+          </Card>
+
+          {error && (
+            <div className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-4">
+            <GbpAuditCard
+              audit={gbpAudit}
+              loading={loading}
+              onRetry={retryGbp}
+            />
+            <CompetitorTable competitors={competitors} />
+            <SeoContentList items={seoItems} />
+            <ReviewRequests
+              reviews={reviews}
+              onAdd={addReview}
+              onMarkSent={markSent}
+              onMarkCompleted={markCompleted}
+            />
+          </div>
+        </>
+      )}
+
+      {!leadId && (
+        <Card className="p-6 text-center">
+          <p className="text-sm font-medium">Select a lead to start</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Choose a business above to run patient capture.
+          </p>
+        </Card>
+      )}
+    </AppShell>
+  );
 }
