@@ -33,7 +33,12 @@ export function GbpAuditCard({
           If audit fails, SerpApi may not have place data for this business.
         </p>
         {onRetry && (
-          <Button variant="outline" size="sm" onClick={onRetry} disabled={loading}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRetry}
+            disabled={loading}
+          >
             <RefreshCw className="mr-2 h-3.5 w-3.5" />
             Retry GBP Audit
           </Button>
@@ -68,19 +73,23 @@ export function GbpAuditCard({
         <Stat
           icon={<Image className="h-4 w-4" />}
           label="Photos"
-          value={audit.photosCount}
+          value={audit.photosCount === null ? "—" : audit.photosCount}
         />
         <Stat
           icon={<HelpCircle className="h-4 w-4" />}
           label="Q&A"
-          value={audit.qaCount}
+          value={audit.qaCount === null ? "—" : audit.qaCount}
         />
         <Stat
           icon={<Star className="h-4 w-4" />}
           label="Reviews"
-          value={`${audit.reviewsCount}${
-            audit.rating ? ` · ${audit.rating.toFixed(1)}★` : ""
-          }`}
+          value={
+            audit.reviewsCount === null
+              ? "—"
+              : `${audit.reviewsCount}${
+                  audit.rating ? ` · ${audit.rating.toFixed(1)}★` : ""
+                }`
+          }
         />
       </div>
 
