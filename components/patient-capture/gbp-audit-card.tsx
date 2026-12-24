@@ -1,18 +1,43 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { ScoreRing } from "@/components/score-ring";
-import { AlertTriangle, CheckCircle2, Image, Star, HelpCircle, Tag, Wrench } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Image,
+  Star,
+  HelpCircle,
+  Tag,
+  Wrench,
+  RefreshCw,
+} from "lucide-react";
 import type { GbpAudit } from "@/lib/types";
 
-export function GbpAuditCard({ audit }: { audit: GbpAudit | null }) {
+export function GbpAuditCard({
+  audit,
+  onRetry,
+  loading,
+}: {
+  audit: GbpAudit | null;
+  onRetry?: () => void;
+  loading?: boolean;
+}) {
   if (!audit) {
     return (
-      <Card className="p-6 text-center">
+      <Card className="p-6 text-center space-y-3">
         <p className="text-sm font-medium">No GBP audit yet</p>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Run full capture to audit this business's Google Business Profile.
+          If audit fails, SerpApi may not have place data for this business.
         </p>
+        {onRetry && (
+          <Button variant="outline" size="sm" onClick={onRetry} disabled={loading}>
+            <RefreshCw className="mr-2 h-3.5 w-3.5" />
+            Retry GBP Audit
+          </Button>
+        )}
       </Card>
     );
   }
