@@ -28,6 +28,7 @@ export default function PatientCapturePage() {
     error,
     reload,
     runFull,
+    retryGbp,
     addReview,
     markSent,
     markCompleted,
@@ -64,11 +65,7 @@ export default function PatientCapturePage() {
                 </>
               )}
             </Button>
-            <Button
-              variant="outline"
-              onClick={reload}
-              disabled={loading}
-            >
+            <Button variant="outline" onClick={reload} disabled={loading}>
               <RefreshCw className="mr-2 h-4 w-4" />
               Refresh
             </Button>
@@ -84,7 +81,11 @@ export default function PatientCapturePage() {
           )}
 
           <div className="grid gap-4">
-            <GbpAuditCard audit={gbpAudit} />
+            <GbpAuditCard
+              audit={gbpAudit}
+              loading={loading}
+              onRetry={retryGbp}
+            />
             <CompetitorTable competitors={competitors} />
             <SeoContentList items={seoItems} />
             <ReviewRequests
