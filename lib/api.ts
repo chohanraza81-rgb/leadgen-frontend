@@ -4,6 +4,12 @@ import type {
   Stats,
   ConnectionStatus,
   BusinessSearchResponse,
+  GbpAudit,
+  Competitor,
+  CompetitorReport,
+  SeoContentItem,
+  ReviewRequest,
+  FullCaptureResponse,
 } from "./types";
 
 const API_URL =
@@ -165,6 +171,79 @@ export const api = {
     request<{ files: { filename: string; size: number; url: string }[] }>(
       "/api/upload/list"
     ),
+
+  // ===== Patient Capture =====
+
+  runGbpAudit: (leadId: string) =>
+    request<GbpAudit>(`/api/patient-capture/gbp-audit/${leadId}`, {
+      method: "POST",
+    }),
+
+  getGbpAudit: (leadId: string) =>
+    request<{ audit: GbpAudit | null }>(
+      `/api/patient-capture/gbp-audit/${leadId}`
+    ),
+
+  runCompetitorAnalysis: (leadId: string) =>
+    request<{ competitors: Competitor[] }>(
+      `/api/patient-capture/competitors/${leadId}`,
+      { method: "POST" }
+    ),
+
+  getCompetitorReport: (leadId: string) =>
+    request<{ report: CompetitorReport | null }>(
+      `/api/patient-capture/competitors/${leadId}`
+    ),
+
+  generateSeoContent: (leadId: string) =>
+    request<{ items: SeoContentItem[] }>(
+      `/api/patient-capture/seo-content/${leadId}`,
+      { method: "POST" }
+    ),
+
+  getSeoContent: (leadId: string) =>
+    request<{ items: SeoContentItem[] }>(
+      `/api/patient-capture/seo-content/${leadId}`
+    ),
+
+  addReviewRequest: (
+    leadId: string,
+    body: { patientName: string; patientPhone: string }
+  ) =>
+    request<ReviewRequest>(`/api/patient-capture/reviews/${leadId}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  getReviewRequests: (leadId: string) =>
+    request<{ items: ReviewRequest[] }>(
+      `/api/patient-capture/reviews/${leadId}`
+    ),
+
+  markReviewSent: (id: string) =>
+    request<ReviewRequest>(`/api/patient-capture/reviews/${id}/sent`, {
+      method: "PATCH",
+    }),
+
+  markReviewCompleted: (id: string) =>
+    request<ReviewRequest>(`/api/patient-capture/reviews/${id}/completed`, {
+      method: "PATCH",
+    }),
+
+  runFullCapture: (leadId: string) =>
+    request<FullCaptureResponse>(`/api/patient-capture/full/${leadId}`, {
+      method: "POST",
+    }),
 };
 
-export type { Lead, LeadStatus, Stats, ConnectionStatus };
+export type {
+  Lead,
+  LeadStatus,
+  Stats,
+  ConnectionStatus,
+  GbpAudit,
+  Competitor,
+  CompetitorReport,
+  SeoContentItem,
+  ReviewRequest,
+};
