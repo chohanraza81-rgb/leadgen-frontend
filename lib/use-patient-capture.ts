@@ -57,6 +57,20 @@ export function usePatientCapture(leadId: string | null) {
     }
   }, [leadId, loadAll]);
 
+  const retryGbp = useCallback(async () => {
+    if (!leadId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      await api.runGbpAudit(leadId);
+      await loadAll();
+    } catch (e: any) {
+      setError(e?.message || "GBP audit failed");
+    } finally {
+      setLoading(false);
+    }
+  }, [leadId, loadAll]);
+
   const addReview = useCallback(
     async (patientName: string, patientPhone: string) => {
       if (!leadId) return;
@@ -71,7 +85,9 @@ export function usePatientCapture(leadId: string | null) {
     await api.markReviewSent(id);
     setReviews((prev) =>
       prev.map((r) =>
-        r._id === id ? { ...r, status: "sent", sentAt: new Date().toISOString() } : r
+        r._id === id
+          ? { ...r, status: "sent", sentAt: new Date().toISOString() }
+          : r
       )
     );
   }, []);
@@ -81,7 +97,11 @@ export function usePatientCapture(leadId: string | null) {
     setReviews((prev) =>
       prev.map((r) =>
         r._id === id
-          ? { ...r, status: "reviewed", reviewedAt: new Date().toISOString() }
+          ? {
+              ...r,
+              status: "reviewed",
+              reviewedAt: new Date().toISOString(),
+            }
           : r
       )
     );
@@ -96,6 +116,7 @@ export function usePatientCapture(leadId: string | null) {
     error,
     reload: loadAll,
     runFull,
+    retryGbp,
     addReview,
     markSent,
     markCompleted,
