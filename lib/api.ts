@@ -289,7 +289,7 @@ export const api = {
       body: JSON.stringify({ toolName }),
     }),
 
-  analyzeCompetitors: (urls: string[]) =>
+  analyzeCompetitors: (urls: string[], query?: string) =>
     request<{
       pages: {
         url: string;
@@ -303,11 +303,25 @@ export const api = {
       averageWordCount: number;
       commonH2s: string[];
       commonH3s: string[];
+      contentGaps: string[];
       totalAnalyzed: number;
     }>("/api/saas-capture/analyze", {
       method: "POST",
-      body: JSON.stringify({ urls }),
+      body: JSON.stringify({ urls, query }),
     }),
+
+  getContentAnalyses: (limit = 10) =>
+    request<{
+      analyses: {
+        _id: string;
+        query: string;
+        averageWordCount: number;
+        commonH2s: string[];
+        contentGaps: string[];
+        totalAnalyzed: number;
+        createdAt: string;
+      }[];
+    }>(`/api/saas-capture/analyses?limit=${limit}`),
 
   getSaasHistory: (limit = 20) =>
     request<{
