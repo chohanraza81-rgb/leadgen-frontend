@@ -182,7 +182,7 @@ export default function SaasCapturePage() {
         </div>
         <div className="flex gap-3">
           <Input
-            placeholder="Tool name (e.g. Ahrefs, Notion, Zapier)"
+            placeholder="Tool name only (e.g. Notion, Ahrefs, Helium 10)"
             value={toolName}
             onChange={(e) => setToolName(e.target.value)}
             className="flex-1"
