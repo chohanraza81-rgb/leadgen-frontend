@@ -14,6 +14,8 @@ export interface LeadFilters {
   q?: string;
   page?: number;
   limit?: number;
+  sort?: string;
+  order?: "asc" | "desc";
 }
 
 export function useLeads(filters: LeadFilters) {
