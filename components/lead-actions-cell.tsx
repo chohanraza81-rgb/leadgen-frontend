@@ -27,7 +27,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Lead } from "@/lib/types";
-import { buildWhatsAppLink } from "@/lib/phone";
+import { normalizePhoneE164, buildWhatsAppLink } from "@/lib/phone";
 import { copyToClipboard } from "@/lib/clipboard";
 import { toast } from "@/lib/toast";
 import { api } from "@/lib/api";
@@ -63,12 +63,17 @@ export function LeadActionsCell({
   }
 
   async function onQuickWhatsApp() {
+    const e164 = normalizePhoneE164(lead.phone);
+    if (!e164) {
+      toast("Lead has no valid phone number", "error");
+      return;
+    }
     const link = buildWhatsAppLink(
       lead.phone,
       `Hello ${lead.name}, I noticed your business in ${lead.city}.`
     );
     if (!link) {
-      toast("Lead has no valid phone", "error");
+      toast("Could not build WhatsApp link", "error");
       return;
     }
     window.open(link, "_blank");
