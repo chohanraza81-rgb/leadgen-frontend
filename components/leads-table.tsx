@@ -13,6 +13,7 @@ import { LeadActionsCell } from "./lead-actions-cell";
 import { OutreachModal } from "./outreach-modal";
 import { BulkEmailModal } from "./bulk-email-modal";
 import { ExportButtons } from "./export-buttons";
+import { Pagination } from "./pagination";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Trash2, Mail } from "lucide-react";
+import { Trash2, Mail, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import type { Lead, LeadStatus } from "@/lib/types";
 import { api } from "@/lib/api";
 import { emitLeadsUpdated } from "@/lib/events";
@@ -56,6 +57,8 @@ const STATUS_OPTIONS: LeadStatus[] = [
   "Not Interested",
 ];
 
+const PAGE_SIZE = 50;
+
 export function LeadsTable() {
   const [filters, setFilters] = useState<FiltersState>({
     hasPhone: false,
@@ -65,7 +68,9 @@ export function LeadsTable() {
     status: "",
     q: "",
   });
-
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState("leadScore");
+  const [order, setOrder] = useState<"asc" | "desc">("desc");
   const [outreachLead, setOutreachLead] = useState<Lead | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -79,9 +84,40 @@ export function LeadsTable() {
     hotOnly: filters.hotOnly || undefined,
     status: filters.status || undefined,
     q: filters.q || undefined,
+    page,
+    limit: PAGE_SIZE,
+    sort,
+    order,
   };
 
   const { items, total, loading, error, reload } = useLeads(apiFilters);
+
+  // Reset page on filter change
+  function onFiltersChange(next: FiltersState) {
+    setFilters(next);
+    setPage(1);
+    setSelectedIds(new Set());
+  }
+
+  function toggleSort(field: string) {
+    if (sort === field) {
+      setOrder(order === "asc" ? "desc" : "asc");
+    } else {
+      setSort(field);
+      setOrder("desc");
+    }
+    setPage(1);
+  }
+
+  function SortIcon({ field }: { field: string }) {
+    if (sort !== field)
+      return <ArrowUpDown className="h-3 w-3 text-muted-foreground" />;
+    return order === "asc" ? (
+      <ArrowUp className="h-3 w-3" />
+    ) : (
+      <ArrowDown className="h-3 w-3" />
+    );
+  }
 
   const currentIds = useMemo(() => items.map((l) => l._id), [items]);
   const allSelected =
@@ -149,12 +185,12 @@ export function LeadsTable() {
         <div className="flex items-center gap-2">
           <ExportButtons filters={apiFilters} />
           <span className="text-xs text-muted-foreground">
-            {total} total
+            {items.length} of {total}
           </span>
         </div>
       </div>
 
-      <Filters value={filters} onChange={setFilters} />
+      <Filters value={filters} onChange={onFiltersChange} />
 
       {error && (
         <div className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
@@ -229,14 +265,46 @@ export function LeadsTable() {
                     aria-label="Select all"
                   />
                 </TableHead>
-                <TableHead>Business</TableHead>
+                <TableHead>
+                  <button
+                    className="inline-flex items-center gap-1 hover:text-foreground"
+                    onClick={() => toggleSort("name")}
+                  >
+                    Business
+                    <SortIcon field="name" />
+                  </button>
+                </TableHead>
                 <TableHead>Category</TableHead>
-                <TableHead>Rating</TableHead>
-                <TableHead>Reviews</TableHead>
+                <TableHead>
+                  <button
+                    className="inline-flex items-center gap-1 hover:text-foreground"
+                    onClick={() => toggleSort("rating")}
+                  >
+                    Rating
+                    <SortIcon field="rating" />
+                  </button>
+                </TableHead>
+                <TableHead>
+                  <button
+                    className="inline-flex items-center gap-1 hover:text-foreground"
+                    onClick={() => toggleSort("reviews")}
+                  >
+                    Reviews
+                    <SortIcon field="reviews" />
+                  </button>
+                </TableHead>
                 <TableHead>Phone</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Website</TableHead>
-                <TableHead>Score</TableHead>
+                <TableHead>
+                  <button
+                    className="inline-flex items-center gap-1 hover:text-foreground"
+                    onClick={() => toggleSort("leadScore")}
+                  >
+                    Score
+                    <SortIcon field="leadScore" />
+                  </button>
+                </TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -313,6 +381,13 @@ export function LeadsTable() {
           </Table>
         </div>
       )}
+
+      <Pagination
+        page={page}
+        limit={PAGE_SIZE}
+        total={total}
+        onPageChange={setPage}
+      />
 
       <OutreachModal
         lead={outreachLead}
