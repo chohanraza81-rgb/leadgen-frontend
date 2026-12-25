@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Download, Copy } from "lucide-react";
+import { Download, Copy, Mail } from "lucide-react";
 import { api } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -35,7 +35,27 @@ export function ExportButtons({ filters }: { filters: LeadFilters }) {
         .join("\n");
       if (!phones) return toast("No phones to copy", "error");
       const ok = await copyToClipboard(phones);
-      toast(ok ? `${res.items.length} phones copied` : "Copy failed", ok ? "success" : "error");
+      toast(
+        ok ? `${res.items.length} phones copied` : "Copy failed",
+        ok ? "success" : "error"
+      );
+    } catch (e: any) {
+      toast(e?.message || "Failed", "error");
+    }
+  }
+  async function onCopyEmails() {
+    try {
+      const res = await api.getLeads({ ...(filters as any), limit: 2000 });
+      const emails = res.items
+        .map((l) => l.email)
+        .filter(Boolean)
+        .join("\n");
+      if (!emails) return toast("No emails to copy", "error");
+      const ok = await copyToClipboard(emails);
+      toast(
+        ok ? `${res.items.length} emails copied` : "Copy failed",
+        ok ? "success" : "error"
+      );
     } catch (e: any) {
       toast(e?.message || "Failed", "error");
     }
@@ -54,6 +74,10 @@ export function ExportButtons({ filters }: { filters: LeadFilters }) {
       <Button variant="outline" size="sm" onClick={onCopyPhones}>
         <Copy className="mr-2 h-4 w-4" />
         Copy phones
+      </Button>
+      <Button variant="outline" size="sm" onClick={onCopyEmails}>
+        <Mail className="mr-2 h-4 w-4" />
+        Copy emails
       </Button>
     </div>
   );
