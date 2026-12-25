@@ -7,17 +7,35 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { Loader2, Search, ExternalLink } from "lucide-react";
+import { Loader2, Search, ExternalLink, ChevronDown, ChevronUp, Lightbulb, HelpCircle } from "lucide-react";
+
+interface Competitor {
+  name: string;
+  url: string;
+  snippet: string;
+  rank: number;
+}
+
+interface ContentQuery {
+  query: string;
+  results: Competitor[];
+  relatedSearches: string[];
+  peopleAlsoAsk: string[];
+}
 
 export default function SaasCapturePage() {
   const [category, setCategory] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [competitors, setCompetitors] = useState<any[]>([]);
+  const [toolName, setToolName] = useState("");
+  const [loadingCompetitors, setLoadingCompetitors] = useState(false);
+  const [loadingContent, setLoadingContent] = useState(false);
+  const [competitors, setCompetitors] = useState<Competitor[]>([]);
   const [related, setRelated] = useState<string[]>([]);
+  const [contentQueries, setContentQueries] = useState<ContentQuery[]>([]);
+  const [expandedQuery, setExpandedQuery] = useState<string | null>(null);
 
-  async function onSearch() {
+  async function onSearchCompetitors() {
     if (!category.trim()) return;
-    setLoading(true);
+    setLoadingCompetitors(true);
     try {
       const res = await api.searchSaasCompetitors(category.trim());
       setCompetitors(res.competitors);
@@ -25,23 +43,50 @@ export default function SaasCapturePage() {
     } catch (e: any) {
       toast(e?.message || "Search failed", "error");
     } finally {
-      setLoading(false);
+      setLoadingCompetitors(false);
+    }
+  }
+
+  async function onSearchContent() {
+    if (!toolName.trim()) return;
+    setLoadingContent(true);
+    try {
+      const res = await api.searchSaasContent(toolName.trim());
+      setContentQueries(res.queries);
+    } catch (e: any) {
+      toast(e?.message || "Content search failed", "error");
+    } finally {
+      setLoadingContent(false);
     }
   }
 
   return (
     <AppShell title="SaaS Capture">
-      <Card className="p-4 flex gap-3">
-        <Input
-          placeholder="Category (e.g. email marketing tools)"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="flex-1"
-        />
-        <Button onClick={onSearch} disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-          Search
-        </Button>
+      {/* Section 1: Category search */}
+      <Card className="p-4 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold">Category Search</h2>
+          <p className="text-xs text-muted-foreground">
+            Find top organic results for a category — see who ranks and what
+            they write.
+          </p>
+        </div>
+        <div className="flex gap-3">
+          <Input
+            placeholder="Category (e.g. seo tools, ai tools, crm software)"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="flex-1"
+          />
+          <Button onClick={onSearchCompetitors} disabled={loadingCompetitors}>
+            {loadingCompetitors ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Search className="h-4 w-4" />
+            )}
+            Search
+          </Button>
+        </div>
       </Card>
 
       {competitors.length > 0 && (
@@ -50,13 +95,32 @@ export default function SaasCapturePage() {
           <div className="space-y-2">
             {competitors.map((c, i) => (
               <div key={i} className="rounded-md border p-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono text-muted-foreground">#{c.rank}</span>
-                  <a href={c.url} target="_blank" className="text-sm font-medium hover:underline">
-                    {c.name}
+                <div className="flex items-start gap-2">
+                  <span className="text-xs font-mono text-muted-foreground mt-0.5">
+                    #{c.rank}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <a
+                      href={c.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium hover:underline line-clamp-2"
+                    >
+                      {c.name}
+                    </a>
+                    <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
+                      {c.snippet}
+                    </p>
+                  </div>
+                  <a
+                    href={c.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{c.snippet}</p>
               </div>
             ))}
           </div>
@@ -66,7 +130,10 @@ export default function SaasCapturePage() {
               <p className="text-xs font-medium mb-2">Related searches</p>
               <div className="flex flex-wrap gap-2">
                 {related.map((r, i) => (
-                  <span key={i} className="text-xs bg-background rounded px-2 py-1 border">
+                  <span
+                    key={i}
+                    className="text-xs bg-background rounded px-2 py-1 border"
+                  >
                     {r}
                   </span>
                 ))}
@@ -74,6 +141,142 @@ export default function SaasCapturePage() {
             </div>
           )}
         </Card>
+      )}
+
+      {/* Section 2: Content queries */}
+      <Card className="p-4 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold">Content Queries</h2>
+          <p className="text-xs text-muted-foreground">
+            Enter a tool name to get blog post ideas — alternatives, pricing,
+            reviews, and comparisons.
+          </p>
+        </div>
+        <div className="flex gap-3">
+          <Input
+            placeholder="Tool name (e.g. Ahrefs, Notion, Zapier)"
+            value={toolName}
+            onChange={(e) => setToolName(e.target.value)}
+            className="flex-1"
+          />
+          <Button onClick={onSearchContent} disabled={loadingContent}>
+            {loadingContent ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Lightbulb className="h-4 w-4" />
+            )}
+            Get Content Ideas
+          </Button>
+        </div>
+      </Card>
+
+      {contentQueries.length > 0 && (
+        <div className="space-y-3">
+          {contentQueries.map((cq) => {
+            const isExpanded = expandedQuery === cq.query;
+            return (
+              <Card key={cq.query} className="p-4">
+                <button
+                  onClick={() =>
+                    setExpandedQuery(isExpanded ? null : cq.query)
+                  }
+                  className="w-full flex items-center justify-between text-left"
+                >
+                  <div>
+                    <p className="text-sm font-medium">{cq.query}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {cq.results.length} results ·{" "}
+                      {cq.relatedSearches.length} related ·{" "}
+                      {cq.peopleAlsoAsk.length} questions
+                    </p>
+                  </div>
+                  {isExpanded ? (
+                    <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  )}
+                </button>
+
+                {isExpanded && (
+                  <div className="mt-4 space-y-4">
+                    {/* Top results */}
+                    <div>
+                      <p className="text-xs font-medium mb-2">
+                        Top Organic Results
+                      </p>
+                      <div className="space-y-2">
+                        {cq.results.slice(0, 5).map((r, i) => (
+                          <div
+                            key={i}
+                            className="rounded-md border p-2.5 text-xs"
+                          >
+                            <div className="flex items-start gap-2">
+                              <span className="font-mono text-muted-foreground">
+                                #{r.rank}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <a
+                                  href={r.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-medium hover:underline line-clamp-1"
+                                >
+                                  {r.name}
+                                </a>
+                                <p className="mt-0.5 text-muted-foreground line-clamp-2">
+                                  {r.snippet}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* People Also Ask */}
+                    {cq.peopleAlsoAsk.length > 0 && (
+                      <div>
+                        <p className="text-xs font-medium mb-2 flex items-center gap-1">
+                          <HelpCircle className="h-3.5 w-3.5" />
+                          People Also Ask
+                        </p>
+                        <div className="space-y-1">
+                          {cq.peopleAlsoAsk.slice(0, 8).map((q, i) => (
+                            <p
+                              key={i}
+                              className="text-xs text-muted-foreground"
+                            >
+                              · {q}
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Related searches */}
+                    {cq.relatedSearches.length > 0 && (
+                      <div>
+                        <p className="text-xs font-medium mb-2">
+                          Related Searches
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {cq.relatedSearches.slice(0, 10).map((r, i) => (
+                            <span
+                              key={i}
+                              className="text-xs bg-muted rounded px-2 py-1"
+                            >
+                              {r}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Card>
+            );
+          })}
+        </div>
       )}
     </AppShell>
   );
