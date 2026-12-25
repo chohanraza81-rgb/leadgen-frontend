@@ -268,6 +268,26 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ toolName }),
     }),
+
+  analyzeCompetitors: (urls: string[]) =>
+    request<{
+      pages: {
+        url: string;
+        title: string;
+        wordCount: number;
+        h1: string[];
+        h2: string[];
+        h3: string[];
+        metaDescription: string;
+      }[];
+      averageWordCount: number;
+      commonH2s: string[];
+      commonH3s: string[];
+      totalAnalyzed: number;
+    }>("/api/saas-capture/analyze", {
+      method: "POST",
+      body: JSON.stringify({ urls }),
+    }),
 };
 
 export type {
