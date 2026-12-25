@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { ContentAnalysis } from "@/components/saas-capture/content-analysis";
+import { CopyButton } from "@/components/saas-capture/copy-button";
+import { SaasHistory } from "@/components/saas-capture/saas-history";
 import {
   Loader2,
   Search,
@@ -41,6 +43,7 @@ export default function SaasCapturePage() {
   const [related, setRelated] = useState<string[]>([]);
   const [contentQueries, setContentQueries] = useState<ContentQuery[]>([]);
   const [expandedQuery, setExpandedQuery] = useState<string | null>(null);
+  const [historyKey, setHistoryKey] = useState(0);
 
   async function onSearchCompetitors() {
     if (!category.trim()) return;
@@ -49,6 +52,7 @@ export default function SaasCapturePage() {
       const res = await api.searchSaasCompetitors(category.trim());
       setCompetitors(res.competitors);
       setRelated(res.relatedSearches);
+      setHistoryKey((k) => k + 1);
     } catch (e: any) {
       toast(e?.message || "Search failed", "error");
     } finally {
@@ -62,6 +66,7 @@ export default function SaasCapturePage() {
     try {
       const res = await api.searchSaasContent(toolName.trim());
       setContentQueries(res.queries);
+      setHistoryKey((k) => k + 1);
     } catch (e: any) {
       toast(e?.message || "Content search failed", "error");
     } finally {
@@ -100,7 +105,15 @@ export default function SaasCapturePage() {
 
       {competitors.length > 0 && (
         <Card className="p-4 space-y-3">
-          <h2 className="text-sm font-semibold">Top Organic Results</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold">Top Organic Results</h2>
+            <CopyButton
+              text={competitors
+                .map((c) => `#${c.rank} ${c.name}\n${c.url}`)
+                .join("\n\n")}
+              label="Copy all"
+            />
+          </div>
           <div className="space-y-2">
             {competitors.map((c, i) => (
               <div key={i} className="rounded-md border p-3">
@@ -121,14 +134,17 @@ export default function SaasCapturePage() {
                       {c.snippet}
                     </p>
                   </div>
-                  <a
-                    href={c.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <CopyButton text={c.url} size="icon" />
+                    <a
+                      href={c.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
                 </div>
               </div>
             ))}
@@ -136,7 +152,13 @@ export default function SaasCapturePage() {
 
           {related.length > 0 && (
             <div className="rounded-md bg-muted p-3">
-              <p className="text-xs font-medium mb-2">Related searches</p>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-medium">Related searches</p>
+                <CopyButton
+                  text={related.join("\n")}
+                  label="Copy all"
+                />
+              </div>
               <div className="flex flex-wrap gap-2">
                 {related.map((r, i) => (
                   <span
@@ -213,9 +235,17 @@ export default function SaasCapturePage() {
                     />
 
                     <div>
-                      <p className="text-xs font-medium mb-2">
-                        Top Organic Results
-                      </p>
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-xs font-medium">
+                          Top Organic Results
+                        </p>
+                        <CopyButton
+                          text={cq.results
+                            .map((r) => `#${r.rank} ${r.name}\n${r.url}`)
+                            .join("\n\n")}
+                          label="Copy all"
+                        />
+                      </div>
                       <div className="space-y-2">
                         {cq.results.slice(0, 5).map((r, i) => (
                           <div
@@ -239,6 +269,7 @@ export default function SaasCapturePage() {
                                   {r.snippet}
                                 </p>
                               </div>
+                              <CopyButton text={r.url} size="icon" />
                             </div>
                           </div>
                         ))}
@@ -247,10 +278,16 @@ export default function SaasCapturePage() {
 
                     {cq.peopleAlsoAsk.length > 0 && (
                       <div>
-                        <p className="text-xs font-medium mb-2 flex items-center gap-1">
-                          <HelpCircle className="h-3.5 w-3.5" />
-                          People Also Ask
-                        </p>
+                        <div className="flex items-center justify-between mb-2">
+                          <p className="text-xs font-medium flex items-center gap-1">
+                            <HelpCircle className="h-3.5 w-3.5" />
+                            People Also Ask
+                          </p>
+                          <CopyButton
+                            text={cq.peopleAlsoAsk.join("\n")}
+                            label="Copy all"
+                          />
+                        </div>
                         <div className="space-y-1">
                           {cq.peopleAlsoAsk.slice(0, 8).map((q, i) => (
                             <p
@@ -266,9 +303,15 @@ export default function SaasCapturePage() {
 
                     {cq.relatedSearches.length > 0 && (
                       <div>
-                        <p className="text-xs font-medium mb-2">
-                          Related Searches
-                        </p>
+                        <div className="flex items-center justify-between mb-2">
+                          <p className="text-xs font-medium">
+                            Related Searches
+                          </p>
+                          <CopyButton
+                            text={cq.relatedSearches.join("\n")}
+                            label="Copy all"
+                          />
+                        </div>
                         <div className="flex flex-wrap gap-1.5">
                           {cq.relatedSearches.slice(0, 10).map((r, i) => (
                             <span
@@ -288,6 +331,9 @@ export default function SaasCapturePage() {
           })}
         </div>
       )}
+
+      {/* Saved history */}
+      <SaasHistory key={historyKey} />
     </AppShell>
   );
 }
