@@ -30,9 +30,11 @@ import type { Lead } from "@/lib/types";
 import { buildWhatsAppLink } from "@/lib/phone";
 import { copyToClipboard } from "@/lib/clipboard";
 import { toast } from "@/lib/toast";
-import { useLeadActions } from "@/lib/use-lead-actions";
 import { api } from "@/lib/api";
 import { emitLeadsUpdated } from "@/lib/events";
+import { NoteModal } from "./note-modal";
+import { FollowUpDateModal } from "./followup-date-modal";
+import { StatusDropdown } from "./status-dropdown";
 
 export function LeadActionsCell({
   lead,
@@ -43,9 +45,10 @@ export function LeadActionsCell({
   onOutreach: (lead: Lead) => void;
   onDeleted?: () => void;
 }) {
-  const { updateStatus } = useLeadActions();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [followUpOpen, setFollowUpOpen] = useState(false);
 
   async function onCopyPhone() {
     if (!lead.phone) return;
@@ -89,6 +92,11 @@ export function LeadActionsCell({
   return (
     <>
       <div className="flex items-center justify-end gap-1">
+        <StatusDropdown
+          leadId={lead._id}
+          current={lead.status}
+          onChanged={onDeleted}
+        />
         <Button
           variant="ghost"
           size="icon"
@@ -124,45 +132,13 @@ export function LeadActionsCell({
                 Copy email
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem
-              onClick={() => {
-                const note = prompt("Note:", lead.note || "");
-                if (note !== null) {
-                  api.patchLead(lead._id, { note }).then(() => {
-                    toast("Note saved");
-                    emitLeadsUpdated();
-                  });
-                }
-              }}
-            >
+            <DropdownMenuItem onClick={() => setNoteOpen(true)}>
               <StickyNote className="mr-2 h-4 w-4" />
-              Add note
+              {lead.note ? "Edit note" : "Add note"}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                const date = prompt(
-                  "Follow-up date (YYYY-MM-DD):",
-                  lead.followUpDate
-                    ? new Date(lead.followUpDate).toISOString().slice(0, 10)
-                    : ""
-                );
-                if (date) {
-                  api
-                    .addFollowUp(lead._id, { note: "", followUpDate: date })
-                    .then(() => {
-                      toast("Follow-up set");
-                      emitLeadsUpdated();
-                    });
-                }
-              }}
-            >
+            <DropdownMenuItem onClick={() => setFollowUpOpen(true)}>
               <CalendarPlus className="mr-2 h-4 w-4" />
               Set follow-up
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => updateStatus(lead._id, "Messaged")}
-            >
-              Mark as Messaged
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => setConfirmOpen(true)}
@@ -174,6 +150,13 @@ export function LeadActionsCell({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <NoteModal lead={lead} open={noteOpen} onOpenChange={setNoteOpen} />
+      <FollowUpDateModal
+        lead={lead}
+        open={followUpOpen}
+        onOpenChange={setFollowUpOpen}
+      />
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
