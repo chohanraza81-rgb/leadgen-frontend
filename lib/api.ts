@@ -91,7 +91,27 @@ export const api = {
   markFollowUpDone: (id: string) =>
     request(`/api/followups/${id}/done`, { method: "PATCH" }),
 
+  patchFollowUp: (
+    id: string,
+    body: { followUpDate?: string; note?: string; done?: boolean }
+  ) =>
+    request(`/api/followups/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
   getConnectionStatus: () => request<ConnectionStatus>("/api/config/status"),
+
+  getRecentSearches: () =>
+    request<{
+      searches: {
+        _id: string;
+        niche: string;
+        city: string;
+        country: string;
+        createdAt: string;
+      }[];
+    }>("/api/search/recent"),
 
   searchBusiness: (body: {
     niche: string;
