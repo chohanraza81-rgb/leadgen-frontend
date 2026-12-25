@@ -7,7 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { Loader2, Search, ExternalLink, ChevronDown, ChevronUp, Lightbulb, HelpCircle } from "lucide-react";
+import { ContentAnalysis } from "@/components/saas-capture/content-analysis";
+import {
+  Loader2,
+  Search,
+  ExternalLink,
+  ChevronDown,
+  ChevronUp,
+  Lightbulb,
+  HelpCircle,
+} from "lucide-react";
 
 interface Competitor {
   name: string;
@@ -199,7 +208,10 @@ export default function SaasCapturePage() {
 
                 {isExpanded && (
                   <div className="mt-4 space-y-4">
-                    {/* Top results */}
+                    <ContentAnalysis
+                      urls={cq.results.slice(0, 5).map((r) => r.url)}
+                    />
+
                     <div>
                       <p className="text-xs font-medium mb-2">
                         Top Organic Results
@@ -233,7 +245,6 @@ export default function SaasCapturePage() {
                       </div>
                     </div>
 
-                    {/* People Also Ask */}
                     {cq.peopleAlsoAsk.length > 0 && (
                       <div>
                         <p className="text-xs font-medium mb-2 flex items-center gap-1">
@@ -253,7 +264,6 @@ export default function SaasCapturePage() {
                       </div>
                     )}
 
-                    {/* Related searches */}
                     {cq.relatedSearches.length > 0 && (
                       <div>
                         <p className="text-xs font-medium mb-2">
