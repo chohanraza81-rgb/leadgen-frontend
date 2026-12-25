@@ -234,6 +234,40 @@ export const api = {
     request<FullCaptureResponse>(`/api/patient-capture/full/${leadId}`, {
       method: "POST",
     }),
+
+  // ===== SaaS Capture =====
+
+  searchSaasCompetitors: (category: string) =>
+    request<{
+      competitors: {
+        name: string;
+        url: string;
+        snippet: string;
+        rank: number;
+      }[];
+      relatedSearches: string[];
+    }>("/api/saas-capture/competitors", {
+      method: "POST",
+      body: JSON.stringify({ category }),
+    }),
+
+  searchSaasContent: (toolName: string) =>
+    request<{
+      queries: {
+        query: string;
+        results: {
+          name: string;
+          url: string;
+          snippet: string;
+          rank: number;
+        }[];
+        relatedSearches: string[];
+        peopleAlsoAsk: string[];
+      }[];
+    }>("/api/saas-capture/content", {
+      method: "POST",
+      body: JSON.stringify({ toolName }),
+    }),
 };
 
 export type {
