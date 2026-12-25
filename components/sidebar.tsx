@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  Users,
+  Rocket,
   CalendarClock,
   Mail,
-  Users,
   Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,7 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/patient-capture", label: "Patient Capture", icon: Users },
+  { href: "/saas-capture", label: "SaaS Capture", icon: Rocket },
   { href: "/follow-ups", label: "Follow-ups", icon: CalendarClock },
   { href: "/email", label: "Email", icon: Mail },
   { href: "/settings", label: "Settings", icon: Settings },
