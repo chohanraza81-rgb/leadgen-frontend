@@ -154,10 +154,7 @@ export default function SaasCapturePage() {
             <div className="rounded-md bg-muted p-3">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-medium">Related searches</p>
-                <CopyButton
-                  text={related.join("\n")}
-                  label="Copy all"
-                />
+                <CopyButton text={related.join("\n")} label="Copy all" />
               </div>
               <div className="flex flex-wrap gap-2">
                 {related.map((r, i) => (
@@ -232,6 +229,7 @@ export default function SaasCapturePage() {
                   <div className="mt-4 space-y-4">
                     <ContentAnalysis
                       urls={cq.results.slice(0, 5).map((r) => r.url)}
+                      query={cq.query}
                     />
 
                     <div>
