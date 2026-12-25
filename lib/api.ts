@@ -288,6 +288,38 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ urls }),
     }),
+
+  getSaasHistory: (limit = 20) =>
+    request<{
+      competitorSearches: {
+        _id: string;
+        type: string;
+        category: string | null;
+        query: string;
+        competitors: {
+          name: string;
+          url: string;
+          snippet: string;
+          rank: number;
+        }[];
+        relatedSearches: string[];
+        createdAt: string;
+      }[];
+      contentQueries: {
+        _id: string;
+        toolName: string;
+        query: string;
+        results: {
+          name: string;
+          url: string;
+          snippet: string;
+          rank: number;
+        }[];
+        relatedSearches: string[];
+        peopleAlsoAsk: string[];
+        createdAt: string;
+      }[];
+    }>(`/api/saas-capture/history?limit=${limit}`),
 };
 
 export type {
