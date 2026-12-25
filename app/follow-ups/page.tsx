@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { buildWhatsAppLink } from "@/lib/phone";
+import { SnoozeMenu } from "@/components/snooze-menu";
 import { MessageCircle, Check } from "lucide-react";
 import type { Lead } from "@/lib/types";
 
@@ -86,6 +87,7 @@ export default function FollowUpsPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
+                  <SnoozeMenu followUpId={followUp._id} onSnoozed={load} />
                   <Button
                     variant="ghost"
                     size="icon"
