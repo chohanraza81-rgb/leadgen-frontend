@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { CopyButton } from "./copy-button";
 import {
   Loader2,
   BarChart3,
@@ -12,6 +13,7 @@ import {
   ListTree,
   ExternalLink,
   AlertTriangle,
+  AlertCircle,
 } from "lucide-react";
 
 interface AnalysisResult {
@@ -27,10 +29,17 @@ interface AnalysisResult {
   averageWordCount: number;
   commonH2s: string[];
   commonH3s: string[];
+  contentGaps: string[];
   totalAnalyzed: number;
 }
 
-export function ContentAnalysis({ urls }: { urls: string[] }) {
+export function ContentAnalysis({
+  urls,
+  query,
+}: {
+  urls: string[];
+  query?: string;
+}) {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -38,10 +47,12 @@ export function ContentAnalysis({ urls }: { urls: string[] }) {
     if (urls.length === 0) return;
     setLoading(true);
     try {
-      const res = await api.analyzeCompetitors(urls.slice(0, 5));
+      const res = await api.analyzeCompetitors(urls.slice(0, 5), query);
       setResult(res);
       if (res.totalAnalyzed === 0) {
         toast("Could not analyze any pages", "error");
+      } else {
+        toast("Analysis saved");
       }
     } catch (e: any) {
       toast(e?.message || "Analysis failed", "error");
@@ -56,7 +67,7 @@ export function ContentAnalysis({ urls }: { urls: string[] }) {
         <div>
           <p className="text-sm font-medium">Competitor Content Analysis</p>
           <p className="text-xs text-muted-foreground">
-            Fetch top 5 results and extract word count, headings, and structure.
+            Fetch top 5 results and extract word count, headings, gaps.
           </p>
         </div>
         <Button onClick={onAnalyze} disabled={loading} size="sm">
@@ -80,22 +91,27 @@ export function ContentAnalysis({ urls }: { urls: string[] }) {
             {result.totalAnalyzed} page(s) analyzed
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onAnalyze}
-          disabled={loading}
-        >
-          {loading ? (
-            <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <BarChart3 className="mr-2 h-3.5 w-3.5" />
-          )}
-          Re-analyze
-        </Button>
+        <div className="flex gap-2">
+          <CopyButton
+            text={`Avg word count: ${result.averageWordCount}\n\nCommon H2s:\n${result.commonH2s.join("\n")}\n\nContent gaps:\n${result.contentGaps.join("\n")}`}
+            label="Copy"
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onAnalyze}
+            disabled={loading}
+          >
+            {loading ? (
+              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <BarChart3 className="mr-2 h-3.5 w-3.5" />
+            )}
+            Re-analyze
+          </Button>
+        </div>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-md border p-3">
           <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -125,7 +141,6 @@ export function ContentAnalysis({ urls }: { urls: string[] }) {
         </div>
       </div>
 
-      {/* Per-page breakdown */}
       <div>
         <p className="text-xs font-medium mb-2">Per-page breakdown</p>
         <div className="space-y-2">
@@ -159,12 +174,17 @@ export function ContentAnalysis({ urls }: { urls: string[] }) {
         </div>
       </div>
 
-      {/* Common H2s */}
       {result.commonH2s.length > 0 && (
         <div>
-          <p className="text-xs font-medium mb-2">
-            Common H2 topics (covered by multiple competitors)
-          </p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-medium">
+              Common H2 topics (covered by multiple competitors)
+            </p>
+            <CopyButton
+              text={result.commonH2s.join("\n")}
+              label="Copy"
+            />
+          </div>
           <div className="space-y-1">
             {result.commonH2s.map((h, i) => (
               <div
@@ -178,12 +198,15 @@ export function ContentAnalysis({ urls }: { urls: string[] }) {
         </div>
       )}
 
-      {/* Common H3s */}
       {result.commonH3s.length > 0 && (
         <div>
-          <p className="text-xs font-medium mb-2">
-            Common H3 subtopics
-          </p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-medium">Common H3 subtopics</p>
+            <CopyButton
+              text={result.commonH3s.join("\n")}
+              label="Copy"
+            />
+          </div>
           <div className="space-y-1">
             {result.commonH3s.map((h, i) => (
               <div
@@ -194,6 +217,35 @@ export function ContentAnalysis({ urls }: { urls: string[] }) {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {result.contentGaps.length > 0 && (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-medium flex items-center gap-1">
+              <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
+              Content gaps (topics competitors miss)
+            </p>
+            <CopyButton
+              text={result.contentGaps.join("\n")}
+              label="Copy"
+            />
+          </div>
+          <div className="space-y-1">
+            {result.contentGaps.map((g, i) => (
+              <div
+                key={i}
+                className="rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-400"
+              >
+                · {g}
+              </div>
+            ))}
+          </div>
+          <p className="mt-1 text-[10px] text-muted-foreground">
+            These topics are covered by some competitors but missing from
+            others — a gap you can fill.
+          </p>
         </div>
       )}
 
