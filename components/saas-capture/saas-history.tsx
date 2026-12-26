@@ -18,16 +18,45 @@ import { toast } from "@/lib/toast";
 import { CopyButton } from "./copy-button";
 import {
   Clock,
-  ExternalLink,
   ChevronDown,
   ChevronUp,
   Trash2,
 } from "lucide-react";
 
+interface HistoryContentQuery {
+  _id: string;
+  toolName: string;
+  query: string;
+  results: {
+    name: string;
+    url: string;
+    snippet: string;
+    rank: number;
+  }[];
+  relatedSearches: string[];
+  peopleAlsoAsk: string[];
+  createdAt: string;
+}
+
+interface HistoryCompetitorSearch {
+  _id: string;
+  type: string;
+  category: string | null;
+  query: string;
+  competitors: {
+    name: string;
+    url: string;
+    snippet: string;
+    rank: number;
+  }[];
+  relatedSearches: string[];
+  createdAt: string;
+}
+
 export function SaasHistory() {
   const [history, setHistory] = useState<{
-    competitorSearches: any[];
-    contentQueries: any[];
+    competitorSearches: HistoryCompetitorSearch[];
+    contentQueries: HistoryContentQuery[];
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -43,7 +72,10 @@ export function SaasHistory() {
     setLoading(true);
     try {
       const res = await api.getSaasHistory(20);
-      setHistory(res);
+      setHistory(res as unknown as {
+        competitorSearches: HistoryCompetitorSearch[];
+        contentQueries: HistoryContentQuery[];
+      });
     } catch {
       // ignore
     } finally {
@@ -56,14 +88,23 @@ export function SaasHistory() {
   }, []);
 
   const groupedContent = useMemo(() => {
-    if (!history) return {};
-    return history.contentQueries.reduce((acc, q) => {
-      const key = q.toolName || "Unknown";
-      if (!acc[key]) acc[key] = [];
-      acc[key].push(q);
-      return acc;
-    }, {} as Record<string, any[]>);
+    if (!history) return {} as Record<string, HistoryContentQuery[]>;
+    return history.contentQueries.reduce(
+      (acc, q) => {
+        const key = q.toolName || "Unknown";
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(q);
+        return acc;
+      },
+      {} as Record<string, HistoryContentQuery[]>
+    );
   }, [history]);
+
+  const groupedEntries = useMemo(
+    () =>
+      Object.entries(groupedContent) as [string, HistoryContentQuery[]][],
+    [groupedContent]
+  );
 
   async function onDelete(type: "competitor" | "content", id: string) {
     setDeleting(true);
@@ -195,12 +236,14 @@ export function SaasHistory() {
                     <div className="flex justify-end">
                       <CopyButton
                         text={s.competitors
-                          .map((c: any) => `#${c.rank} ${c.name}\n${c.url}`)
+                          .map(
+                            (c) => `#${c.rank} ${c.name}\n${c.url}`
+                          )
                           .join("\n\n")}
                         label="Copy all results"
                       />
                     </div>
-                    {s.competitors.slice(0, 5).map((c: any, i: number) => (
+                    {s.competitors.slice(0, 5).map((c, i) => (
                       <div
                         key={i}
                         className="flex items-start justify-between gap-2 rounded border p-2 text-xs"
@@ -228,12 +271,14 @@ export function SaasHistory() {
           })}
 
           {/* Content queries — grouped by toolName */}
-          {Object.entries(groupedContent).map(([toolName, queries]) => (
+          {groupedEntries.map(([toolName, queries]) => (
             <div key={toolName} className="rounded-md border">
               <button
                 onClick={() =>
                   setExpandedId(
-                    expandedId === `tool-${toolName}` ? null : `tool-${toolName}`
+                    expandedId === `tool-${toolName}`
+                      ? null
+                      : `tool-${toolName}`
                   )
                 }
                 className="w-full flex items-center justify-between px-3 py-2 text-left"
@@ -256,14 +301,13 @@ export function SaasHistory() {
 
               {expandedId === `tool-${toolName}` && (
                 <div className="px-3 pb-3 space-y-2">
-                  {queries.map((q: any) => (
-                    <div
-                      key={q._id}
-                      className="rounded border p-2 text-xs"
-                    >
+                  {queries.map((q) => (
+                    <div key={q._id} className="rounded border p-2 text-xs">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="font-medium line-clamp-1">{q.query}</p>
+                          <p className="font-medium line-clamp-1">
+                            {q.query}
+                          </p>
                           <p className="text-muted-foreground">
                             {q.results.length} results
                           </p>
@@ -272,8 +316,7 @@ export function SaasHistory() {
                           <CopyButton
                             text={q.results
                               .map(
-                                (r: any) =>
-                                  `#${r.rank} ${r.name}\n${r.url}`
+                                (r) => `#${r.rank} ${r.name}\n${r.url}`
                               )
                               .join("\n\n")}
                             size="icon"
