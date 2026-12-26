@@ -354,6 +354,16 @@ export const api = {
         createdAt: string;
       }[];
     }>(`/api/saas-capture/history?limit=${limit}`),
+
+  deleteSaasHistory: (type: "competitor" | "content", id: string) =>
+    request<{ ok: boolean }>(`/api/saas-capture/history/${type}/${id}`, {
+      method: "DELETE",
+    }),
+
+  clearSaasHistory: () =>
+    request<{ ok: boolean }>("/api/saas-capture/history", {
+      method: "DELETE",
+    }),
 };
 
 export type {
