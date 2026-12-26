@@ -20,6 +20,25 @@ import {
   HelpCircle,
 } from "lucide-react";
 
+const TOOL_SUGGESTIONS = [
+  "Helium 10",
+  "Jungle Scout",
+  "Ahrefs",
+  "Semrush",
+  "Notion",
+  "Zapier",
+  "HubSpot",
+  "Mailchimp",
+  "Shopify",
+  "Canva",
+  "ChatGPT",
+  "Claude",
+  "Jasper",
+  "Surfer SEO",
+  "Moz",
+  "Grammarly",
+];
+
 interface Competitor {
   name: string;
   url: string;
@@ -182,7 +201,7 @@ export default function SaasCapturePage() {
         </div>
         <div className="flex gap-3">
           <Input
-            placeholder="Tool name only (e.g. Notion, Ahrefs, Helium 10)"
+            placeholder="Tool name only (e.g. Helium 10, Ahrefs, Notion)"
             value={toolName}
             onChange={(e) => setToolName(e.target.value)}
             className="flex-1"
@@ -196,6 +215,26 @@ export default function SaasCapturePage() {
             Get Content Ideas
           </Button>
         </div>
+        <div>
+          <p className="text-[11px] text-muted-foreground mb-1.5">
+            Quick pick:
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {TOOL_SUGGESTIONS.map((t) => (
+              <button
+                key={t}
+                onClick={() => setToolName(t)}
+                className="text-[11px] rounded-full border px-2 py-0.5 hover:bg-accent"
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          Enter the exact tool name — e.g. "Helium 10" (not "Helium"),
+          "Ahrefs" (not "Ahref"), "Notion" (not "Notion app").
+        </p>
       </Card>
 
       {contentQueries.length > 0 && (
