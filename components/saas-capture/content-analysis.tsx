@@ -14,7 +14,16 @@ import {
   ExternalLink,
   AlertTriangle,
   AlertCircle,
+  ArrowUp,
+  ArrowRight,
+  ArrowDown,
 } from "lucide-react";
+
+interface ContentGapAction {
+  topic: string;
+  suggestion: string;
+  priority: "high" | "medium" | "low";
+}
 
 interface AnalysisResult {
   pages: {
@@ -30,6 +39,7 @@ interface AnalysisResult {
   commonH2s: string[];
   commonH3s: string[];
   contentGaps: string[];
+  contentGapActions: ContentGapAction[];
   totalAnalyzed: number;
 }
 
@@ -48,7 +58,7 @@ export function ContentAnalysis({
     setLoading(true);
     try {
       const res = await api.analyzeCompetitors(urls.slice(0, 5), query);
-      setResult(res);
+      setResult(res as unknown as AnalysisResult);
       if (res.totalAnalyzed === 0) {
         toast("Could not analyze any pages", "error");
       } else {
@@ -93,7 +103,7 @@ export function ContentAnalysis({
         </div>
         <div className="flex gap-2">
           <CopyButton
-            text={`Avg word count: ${result.averageWordCount}\n\nCommon H2s:\n${result.commonH2s.join("\n")}\n\nContent gaps:\n${result.contentGaps.join("\n")}`}
+            text={`Avg word count: ${result.averageWordCount}\n\nCommon H2s:\n${result.commonH2s.join("\n")}\n\nContent gap actions:\n${result.contentGapActions.map((g) => `${g.topic}: ${g.suggestion}`).join("\n")}`}
             label="Copy"
           />
           <Button
@@ -180,10 +190,7 @@ export function ContentAnalysis({
             <p className="text-xs font-medium">
               Common H2 topics (covered by multiple competitors)
             </p>
-            <CopyButton
-              text={result.commonH2s.join("\n")}
-              label="Copy"
-            />
+            <CopyButton text={result.commonH2s.join("\n")} label="Copy" />
           </div>
           <div className="space-y-1">
             {result.commonH2s.map((h, i) => (
@@ -202,10 +209,7 @@ export function ContentAnalysis({
         <div>
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium">Common H3 subtopics</p>
-            <CopyButton
-              text={result.commonH3s.join("\n")}
-              label="Copy"
-            />
+            <CopyButton text={result.commonH3s.join("\n")} label="Copy" />
           </div>
           <div className="space-y-1">
             {result.commonH3s.map((h, i) => (
@@ -220,32 +224,62 @@ export function ContentAnalysis({
         </div>
       )}
 
-      {result.contentGaps.length > 0 && (
+      {result.contentGapActions.length > 0 && (
         <div>
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium flex items-center gap-1">
               <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
-              Content gaps (topics competitors miss)
+              Content gap actions
             </p>
             <CopyButton
-              text={result.contentGaps.join("\n")}
-              label="Copy"
+              text={result.contentGapActions
+                .map((g) => `${g.topic} (${g.priority}): ${g.suggestion}`)
+                .join("\n\n")}
+              label="Copy all"
             />
           </div>
-          <div className="space-y-1">
-            {result.contentGaps.map((g, i) => (
-              <div
-                key={i}
-                className="rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-400"
-              >
-                · {g}
-              </div>
-            ))}
+          <div className="space-y-2">
+            {result.contentGapActions.map((gap, i) => {
+              const PriorityIcon =
+                gap.priority === "high"
+                  ? ArrowUp
+                  : gap.priority === "medium"
+                  ? ArrowRight
+                  : ArrowDown;
+              const priorityColor =
+                gap.priority === "high"
+                  ? "text-red-500"
+                  : gap.priority === "medium"
+                  ? "text-amber-500"
+                  : "text-muted-foreground";
+
+              return (
+                <div
+                  key={i}
+                  className="rounded-md border p-3 space-y-1.5"
+                >
+                  <div className="flex items-start gap-2">
+                    <PriorityIcon
+                      className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${priorityColor}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="text-xs font-medium">{gap.topic}</p>
+                        <span
+                          className={`text-[10px] uppercase ${priorityColor}`}
+                        >
+                          {gap.priority}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {gap.suggestion}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          <p className="mt-1 text-[10px] text-muted-foreground">
-            These topics are covered by some competitors but missing from
-            others — a gap you can fill.
-          </p>
         </div>
       )}
 
