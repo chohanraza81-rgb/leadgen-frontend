@@ -304,6 +304,11 @@ export const api = {
       commonH2s: string[];
       commonH3s: string[];
       contentGaps: string[];
+      contentGapActions: {
+        topic: string;
+        suggestion: string;
+        priority: "high" | "medium" | "low";
+      }[];
       totalAnalyzed: number;
     }>("/api/saas-capture/analyze", {
       method: "POST",
