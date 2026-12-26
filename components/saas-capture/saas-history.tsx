@@ -1,10 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { api } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import { CopyButton } from "./copy-button";
-import { Clock, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Clock,
+  ExternalLink,
+  ChevronDown,
+  ChevronUp,
+  Trash2,
+} from "lucide-react";
 
 export function SaasHistory() {
   const [history, setHistory] = useState<{
@@ -13,14 +31,67 @@ export function SaasHistory() {
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{
+    type: "competitor" | "content";
+    id: string;
+    label: string;
+  } | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    try {
+      const res = await api.getSaasHistory(20);
+      setHistory(res);
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    api
-      .getSaasHistory(20)
-      .then(setHistory)
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    load();
   }, []);
+
+  const groupedContent = useMemo(() => {
+    if (!history) return {};
+    return history.contentQueries.reduce((acc, q) => {
+      const key = q.toolName || "Unknown";
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(q);
+      return acc;
+    }, {} as Record<string, any[]>);
+  }, [history]);
+
+  async function onDelete(type: "competitor" | "content", id: string) {
+    setDeleting(true);
+    try {
+      await api.deleteSaasHistory(type, id);
+      toast("Deleted");
+      setConfirmDelete(null);
+      await load();
+    } catch (e: any) {
+      toast(e?.message || "Delete failed", "error");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function onClearAll() {
+    setDeleting(true);
+    try {
+      await api.clearSaasHistory();
+      toast("All history cleared");
+      setConfirmClear(false);
+      await load();
+    } catch (e: any) {
+      toast(e?.message || "Clear failed", "error");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -48,144 +119,238 @@ export function SaasHistory() {
   }
 
   return (
-    <Card className="p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Clock className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold">Saved History</h2>
+    <>
+      <Card className="p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-muted-foreground" />
+            <h2 className="text-sm font-semibold">Saved History</h2>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              {total} saved
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setConfirmClear(true)}
+              className="text-red-600 hover:text-red-700 dark:text-red-400"
+            >
+              <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+              Clear all
+            </Button>
+          </div>
         </div>
-        <span className="text-xs text-muted-foreground">
-          {total} saved
-        </span>
-      </div>
 
-      <div className="space-y-2">
-        {/* Competitor searches */}
-        {history.competitorSearches.map((s) => {
-          const isExpanded = expandedId === s._id;
-          return (
-            <div key={s._id} className="rounded-md border">
+        <div className="space-y-2">
+          {/* Competitor searches */}
+          {history.competitorSearches.map((s) => {
+            const isExpanded = expandedId === s._id;
+            return (
+              <div key={s._id} className="rounded-md border">
+                <div className="flex items-center justify-between px-3 py-2">
+                  <button
+                    onClick={() => setExpandedId(isExpanded ? null : s._id)}
+                    className="flex-1 text-left min-w-0"
+                  >
+                    <p className="text-sm font-medium truncate">
+                      Category: {s.category}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {s.competitors.length} results ·{" "}
+                      {new Date(s.createdAt).toLocaleDateString()}
+                    </p>
+                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() =>
+                        setConfirmDelete({
+                          type: "competitor",
+                          id: s._id,
+                          label: `Category: ${s.category}`,
+                        })
+                      }
+                      title="Delete"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setExpandedId(isExpanded ? null : s._id)}
+                    >
+                      {isExpanded ? (
+                        <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                {isExpanded && (
+                  <div className="px-3 pb-3 space-y-2">
+                    <div className="flex justify-end">
+                      <CopyButton
+                        text={s.competitors
+                          .map((c: any) => `#${c.rank} ${c.name}\n${c.url}`)
+                          .join("\n\n")}
+                        label="Copy all results"
+                      />
+                    </div>
+                    {s.competitors.slice(0, 5).map((c: any, i: number) => (
+                      <div
+                        key={i}
+                        className="flex items-start justify-between gap-2 rounded border p-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-medium line-clamp-1">
+                            #{c.rank} {c.name}
+                          </p>
+                          <a
+                            href={c.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline dark:text-blue-400 line-clamp-1"
+                          >
+                            {c.url}
+                          </a>
+                        </div>
+                        <CopyButton text={c.url} size="icon" />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Content queries — grouped by toolName */}
+          {Object.entries(groupedContent).map(([toolName, queries]) => (
+            <div key={toolName} className="rounded-md border">
               <button
                 onClick={() =>
-                  setExpandedId(isExpanded ? null : s._id)
+                  setExpandedId(
+                    expandedId === `tool-${toolName}` ? null : `tool-${toolName}`
+                  )
                 }
                 className="w-full flex items-center justify-between px-3 py-2 text-left"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium truncate">
-                    Category: {s.category}
+                    Tool: {toolName}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    {s.competitors.length} results ·{" "}
-                    {new Date(s.createdAt).toLocaleDateString()}
+                    {queries.length} queries ·{" "}
+                    {new Date(queries[0].createdAt).toLocaleDateString()}
                   </p>
                 </div>
-                {isExpanded ? (
+                {expandedId === `tool-${toolName}` ? (
                   <ChevronUp className="h-4 w-4 text-muted-foreground" />
                 ) : (
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 )}
               </button>
 
-              {isExpanded && (
+              {expandedId === `tool-${toolName}` && (
                 <div className="px-3 pb-3 space-y-2">
-                  <div className="flex justify-end">
-                    <CopyButton
-                      text={s.competitors
-                        .map((c: any) => `#${c.rank} ${c.name}\n${c.url}`)
-                        .join("\n\n")}
-                      label="Copy all results"
-                    />
-                  </div>
-                  {s.competitors.slice(0, 5).map((c: any, i: number) => (
+                  {queries.map((q: any) => (
                     <div
-                      key={i}
-                      className="flex items-start justify-between gap-2 rounded border p-2 text-xs"
+                      key={q._id}
+                      className="rounded border p-2 text-xs"
                     >
-                      <div className="min-w-0">
-                        <p className="font-medium line-clamp-1">
-                          #{c.rank} {c.name}
-                        </p>
-                        <a
-                          href={c.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 hover:underline dark:text-blue-400 line-clamp-1"
-                        >
-                          {c.url}
-                        </a>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-medium line-clamp-1">{q.query}</p>
+                          <p className="text-muted-foreground">
+                            {q.results.length} results
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <CopyButton
+                            text={q.results
+                              .map(
+                                (r: any) =>
+                                  `#${r.rank} ${r.name}\n${r.url}`
+                              )
+                              .join("\n\n")}
+                            size="icon"
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() =>
+                              setConfirmDelete({
+                                type: "content",
+                                id: q._id,
+                                label: q.query,
+                              })
+                            }
+                            title="Delete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                          </Button>
+                        </div>
                       </div>
-                      <CopyButton text={c.url} size="icon" />
                     </div>
                   ))}
                 </div>
               )}
             </div>
-          );
-        })}
+          ))}
+        </div>
+      </Card>
 
-        {/* Content queries */}
-        {history.contentQueries.map((q) => {
-          const isExpanded = expandedId === q._id;
-          return (
-            <div key={q._id} className="rounded-md border">
-              <button
-                onClick={() =>
-                  setExpandedId(isExpanded ? null : q._id)
-                }
-                className="w-full flex items-center justify-between px-3 py-2 text-left"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{q.query}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Tool: {q.toolName} · {q.results.length} results ·{" "}
-                    {new Date(q.createdAt).toLocaleDateString()}
-                  </p>
-                </div>
-                {isExpanded ? (
-                  <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                )}
-              </button>
+      <AlertDialog
+        open={!!confirmDelete}
+        onOpenChange={(v) => !v && setConfirmDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this search?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDelete?.label} — this will be permanently removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() =>
+                confirmDelete &&
+                onDelete(confirmDelete.type, confirmDelete.id)
+              }
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-              {isExpanded && (
-                <div className="px-3 pb-3 space-y-2">
-                  <div className="flex justify-end">
-                    <CopyButton
-                      text={q.results
-                        .map((r: any) => `#${r.rank} ${r.name}\n${r.url}`)
-                        .join("\n\n")}
-                      label="Copy all results"
-                    />
-                  </div>
-                  {q.results.slice(0, 5).map((r: any, i: number) => (
-                    <div
-                      key={i}
-                      className="flex items-start justify-between gap-2 rounded border p-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-medium line-clamp-1">
-                          #{r.rank} {r.name}
-                        </p>
-                        <a
-                          href={r.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 hover:underline dark:text-blue-400 line-clamp-1"
-                        >
-                          {r.url}
-                        </a>
-                      </div>
-                      <CopyButton text={r.url} size="icon" />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </Card>
+      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear all history?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete all saved category searches and content queries.
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={onClearAll}
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? "Clearing..." : "Clear all"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
