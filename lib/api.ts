@@ -46,6 +46,16 @@ export const api = {
     }>(`/api/leads?${qs.toString()}`);
   },
 
+  getNewLeads: (limit = 50) =>
+    request<{ items: Lead[]; total: number }>(
+      `/api/leads/new?limit=${limit}`
+    ),
+
+  getHistoryLeads: (limit = 100) =>
+    request<{ items: Lead[]; total: number }>(
+      `/api/leads/history?limit=${limit}`
+    ),
+
   patchLead: (
     id: string,
     body: {
